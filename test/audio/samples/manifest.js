@@ -245,7 +245,7 @@
         ai_full:   { file: '../music_ai/jungle_dread_full',   group: 'music', loop: true, loopStart: 0, loopEnd: 144.500, m4aOffsetSec: 0, gain: 1.288 },
         ai_combat: { file: '../music_ai/jungle_dread_combat', group: 'music', loop: true, loopStart: 0, loopEnd: 98.000, m4aOffsetSec: 0, gain: 1.259, intensity: true, tier: 1, bpm: 105, phraseSec: 9.143 },
         ai_final:  { file: '../music_ai/jungle_final_wave',   group: 'music', loop: true, loopStart: 0, loopEnd: 118.000, m4aOffsetSec: 0, gain: 1.274 },
-        ai_over:   { file: '../music_ai/cue_game_over',       group: 'music', loop: false, dur: 7.661, m4aOffsetSec: 0, gain: 1.334, returnTo: 'ai_menu', returnAtSec: 6.2, returnXf: 1.8 },
+        ai_over:   { file: '../music_ai/cue_game_over',       group: 'music', loop: false, dur: 7.661, m4aOffsetSec: 0, gain: 1.334, returnTo: 'ai_menu', returnAtSec: 1.5, returnXf: 1.8 },
         // second exploration loop (alternates with ai_full); wide dynamics (LRA 15): gain 1.20 keeps its loud swells ~level with ai_full's (S p90 -10.9 vs -11.6 net)
         ai_river:   { file: '../music_ai/jungle_river',   group: 'music', loop: true, loopStart: 0, loopEnd: 115.000, m4aOffsetSec: 0, gain: 1.200 },
         // end credits, plays once (no loop): after the win Hymn ends, or while the credits panel is open from the menu

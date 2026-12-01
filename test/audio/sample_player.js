@@ -206,7 +206,9 @@
     var voices = [];           // { slot, cat, prio, start, end, src, g }
     var loggedSilent = {};     // weapon slot -> true once logged
     var lastStep = -1, lastVariant = {};
-    var cfg = { maxVoices: 16, voReserve: 4, maxGun: 8, maxPGun: 4, maxExpl: 4, maxStep: 2,   // rc9.3 showcase (AD ad_vo_priority_duck_spec.md S1): 16 = 4 VO reserve + 12 shared (today's non-VO load); guns 8 (player 4), explosions 4
+    var cfg = { maxVoices: 28, voReserve: 4, maxGun: 10, maxPGun: 4, maxNGun: 6, maxExpl: 4, maxStep: 2, maxLoops: 12,   /* S4 (AD): maxNGun = NPC guns yield to the player's (pgun 4 + NPC 6 <= maxGun 10); loops get their own pool */
+      resMin: { pgun: 2, hit: 1, foley: 1 },   /* S4: shared-pool slots only these class-3 categories may use; any other category sees (shared - unused reserve) */
+      rate: { hit_flesh: [3, 0.1], ui_pickup: [1, 0.1], wpn_dry: [1, 0.35], napalm_ignite: [1, 0.5], death_bullet: [2, 0.15], death_blast: [1, 0.3], death_heavy: [1, 0.3], death_flame: [1, 0.3] },   /* S4: key = slot or 'slot@cat' -> [max starts, per window s]; extras are coalesced (stats.coalesced), not dropped */
       stepMinGap: 0.1, voiceRefGain: 1.5,
       winchesterDb: -10, winchesterAttack: 0.3, winchesterRelease: 0.8,
       smokeQuiet: 1.0, smokeMusicDb: -10, smokeSfxDb: -10, smokeAttack: 0.06, smokeResume: 0.6,
@@ -215,7 +217,7 @@
       jetLeadMs: 3000,      // flyby('jet', { bombAt }) starts the pass this long before the bomb (manifest cues.jetFlyby overrides)
       musicCalmHz: 700, musicCalmDb: -10,   // combat calm state (same source, low-pass + quieter)
       turretDb: -2 };       // turrets sit at the base, away from Doc: same gun, 2 dB quieter (no other distance model exists)
-    var stats = { played: 0, stolen: 0, stolenVO: 0, dropped: 0, droppedVO: 0, silentWeapon: 0, fallbacks: 0, rateLimited: 0, loaded: 0, failed: 0, droppedBy: {}, playedBy: {}, droppedCat: {}, playedCat: {} };
+    var stats = { played: 0, stolen: 0, stolenVO: 0, dropped: 0, droppedVO: 0, silentWeapon: 0, fallbacks: 0, rateLimited: 0, coalesced: 0, coalescedBy: {}, loaded: 0, failed: 0, droppedBy: {}, playedBy: {}, droppedCat: {}, playedCat: {} };
     function bump(map,k){ map[k]=(map[k]||0)+1 } function notePlay(slot,cat){ stats.played++; bump(stats.playedBy,slot); bump(stats.playedCat,cat||''); } function noteDrop(slot,cat){ stats.dropped++; bump(stats.droppedBy,slot); bump(stats.droppedCat,cat||''); }
     var opts0 = {};
     var cueSpec = {};          // manifest.cues (lead times / clip lengths), set by load()
@@ -330,6 +332,15 @@
     function prune(t) { voices = voices.filter(function (v) { return v.end > t && !v.dead; }); }
     function activeAt(t, filter) { return voices.filter(function (v) { return v.start <= t + 1e-6 && v.end > t && !v.dead && (!filter || filter(v)); }); }
     // voices whose lifetime overlaps [t0, t1): used for caps so voices scheduled in the future are counted too
+    function peak(list, t0, t1) {   // S4: max simultaneous voices of `list` within [t0,t1); returns { n, t }
+      var best = 0, bt = t0;
+      for (var i = -1; i < list.length; i++) {
+        var pt = i < 0 ? t0 : Math.max(t0, list[i].start); if (pt >= t1) continue;
+        var n = 0; for (var j = 0; j < list.length; j++) if (list[j].start <= pt && list[j].end > pt) n++;
+        if (n > best) { best = n; bt = pt; }
+      }
+      return { n: best, t: bt };
+    }
     function overlapping(t0, t1, filter) { return voices.filter(function (v) { return v.start < t1 && v.end > t0 && !v.dead && (!filter || filter(v)); }); }
     function kill(v, t) {
       v.dead = true; stats.stolen++; if (v.cat === 'voice') stats.stolenVO++;
@@ -339,7 +350,7 @@
     // voice 7 > radio 6 > cutaway 5 > explosive/air/rotor/fire/signal/weather 4 > pgun 3 > gun 2 > ambience/engine 1 > everything else 0.
     // A new sound steals from a strictly lower class, and classes 0-3 may steal the quietest/oldest of their own class (not pgun/voice): lowest class
     // first, then the quietest (v.lvl), then the oldest; loops go last. VO is never a steal target from another class.
-    var CLS = { voice: 7, radio: 6, cutaway: 5, explosive: 4, air: 4, rotor: 4, fire: 4, signal: 4, weather: 4, pgun: 3, ui: 3, hit: 3, foley: 3, gun: 2, ambience: 1, engine: 1 };   /* rc9.3 b2 AD re-listen: ui/hit/foley rank with pgun so confirmations aren't dropped under class-4 air */
+    var CLS = { voice: 7, radio: 6, cutaway: 5, explosive: 4, air: 4, rotor: 4, fire: 4, signal: 4, weather: 4, canister: 4, pgun: 3, ui: 3, hit: 3, foley: 3, gun: 2, ambience: 1, engine: 1 };   /* rc9.3 b2 AD re-listen: ui/hit/foley rank with pgun so confirmations aren't dropped under class-4 air */
     function clsOf(c) { return CLS[c] != null ? CLS[c] : 0; }
     function victim(list) {
       return list.reduce(function (a, b) {
@@ -351,6 +362,13 @@
     }
     function isVO(v) { return v.cat === 'voice'; }
     function notVO(v) { return v.cat !== 'voice'; }
+    var recent = {};   // S4: slot -> start times inside the longest window
+    function coalesce(slot, t, cat) {   // true = this start is a duplicate inside cfg.rate[slot] (or 'slot@cat'); skip it (no voice, not a drop)
+      var key = slot, r = cfg.rate && (cfg.rate[slot + '@' + cat] ? (key = slot + '@' + cat, cfg.rate[key]) : cfg.rate[slot]); if (!r) return false;
+      var l = recent[key] || (recent[key] = []); while (l.length && l[0] <= t - r[1]) l.shift();
+      if (l.length >= r[0]) { stats.coalesced++; bump(stats.coalescedBy, key); return true; }
+      l.push(t); return false;
+    }
     function makeRoom(info, t, dur) {
       var t1 = t + (isFinite(dur) ? dur : 3600), c = info.cat, k = clsOf(c);
       function cap(f, max, may) {   // may(v): which voices inside the cap this sound is allowed to steal
@@ -366,15 +384,24 @@
       }
       var isGun = function (v) { return v.cat === 'gun' || v.cat === 'pgun'; };
       if (c === 'pgun') { if (!cap(function (v) { return v.cat === 'pgun'; }, cfg.maxPGun)) return false; if (!cap(isGun, cfg.maxGun)) return false; }
-      if (c === 'gun' && !cap(isGun, cfg.maxGun, function (v) { return v.cat === 'gun'; })) return false;   // an NPC gun never steals a player gun
+      if (c === 'gun') { if (!cap(function (v) { return v.cat === 'gun'; }, cfg.maxNGun)) return false; if (!cap(isGun, cfg.maxGun, function (v) { return v.cat === 'gun'; })) return false; }   // an NPC gun never steals a player gun
       if (c === 'explosive' && !cap(function (v) { return v.cat === 'explosive'; }, cfg.maxExpl)) return false;
       if (c === 'step' && !cap(function (v) { return v.cat === 'step'; }, cfg.maxStep)) return false;
-      var all = overlapping(t, t1, notVO);
-      while (all.length >= shared) {
-        var cands = all.filter(function (v) { return clsOf(v.cat) < k || (k <= 3 && clsOf(v.cat) === k && v.cat !== 'pgun' && v.cat !== 'voice'); });   /* rc9.3 b2 AD: classes 0-3 may steal same class, newest wins; pgun keeps its cap */
+      var isLoop = function (v) { return v.loop; }, loops = overlapping(t, t1, isLoop);   // S4: loops (rotor/ambience/fire/radio bed) are their own pool, so a long bed never costs a transient its slot
+      var willLoop = !isFinite(dur);
+      var excl = cfg.loopPool !== false;
+      if (willLoop && excl) { while (loops.length >= cfg.maxLoops) { kill(victim(loops), t); loops = overlapping(t, t1, isLoop); } return true; }
+      var pool = function (v) { return v.cat !== 'voice' && !(excl && v.loop); };
+      var all = overlapping(t, t1, pool);
+      var lim = shared, rm = cfg.resMin;   // S4: reserve the last slots for class-3 categories that are below their minimum
+      if (rm && !rm[c]) { for (var rc in rm) { var have = 0; for (var q = 0; q < all.length; q++) if (all[q].cat === rc) have++; lim -= Math.max(0, rm[rc] - have); } }
+      // S4: count PEAK concurrency inside the new sound's window, not every voice that merely touches it (a 1.2 s foley used to "see" 41 back-to-back 0.12 s minigun rounds)
+      var pk = peak(all, t, t1);
+      while (pk.n >= lim) {
+        var cands = all.filter(function (v) { return v.start <= pk.t && v.end > pk.t && (clsOf(v.cat) < k || (k <= 3 && clsOf(v.cat) === k && v.cat !== 'pgun' && v.cat !== 'voice')); });   /* rc9.3 b2 AD: classes 0-3 may steal same class, newest wins; pgun keeps its cap */
         if (!cands.length) return false;
         kill(victim(cands), t);
-        all = overlapping(t, t1, notVO);
+        all = overlapping(t, t1, pool); pk = peak(all, t, t1);
       }
       return true;
     }
@@ -458,6 +485,7 @@
       if (!buf) return WEAPONS[slot] ? silentWeapon(slot) : fallback(slot, s, t, o);
       var plan = planVoice(s, buf, o, s.maxDur);
       if (o.warnVoice) { var wv = startVoice(slot, s, buf, t, o, s.maxDur, plan); wv.cat = 'warn'; wv.prio = 99; stats.warnVoices = (stats.warnVoices || 0) + 1; return handle(wv); }   /* game patch: warning voice outside the caps (restored RC5.1) */
+      if (coalesce(slot, t, s.cat)) return null;
       if (!makeRoom(s, t, plan.dur)) { noteDrop(slot, s.cat); if (s.cat === 'voice') stats.droppedVO++; return null; }
       return handle(startVoice(slot, s, buf, t, o, s.maxDur, plan));
     };
