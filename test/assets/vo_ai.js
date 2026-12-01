@@ -50,7 +50,7 @@ function fire(L,when){ var S=P(), h=null; try{ if(L.radio){ h=S.radioLine(L.slot
 var VDK=!/[?&]vduck=0\b/.test(Q);
 var MSH_=null;   /* rc9.0 F1: the game's internal handle (index.html MSH) via VOAI.attach(); window.__ms is QA-tier only now */
 function vduck(h,L){ if(!VDK)return; try{ var MS=MSH_||window.__ms, M=MS&&MS.MIX, t0=h.voiceStart!=null?h.voiceStart:(h.start!=null?h.start:null), t1=h.voiceEnd!=null?h.voiceEnd:(t0!=null&&h.end!=null?h.end:null);   /* rc9.3 AD S2: one shared VO duck, radio / in-person */
-  if(M&&M.vd&&t0!=null&&t1!=null)M.vd(L.radio?'radio':'inperson',t0,t1); else if(M&&M.voDuck)M.voDuck(h.start!=null?h.start:null,len(h,L),L.radio?'radio':'inperson') }catch(e){} }
+  var kd=L.radio?'radio':(/^BARK\./.test(L.id)?'bark':'inperson'); if(M&&M.vd&&t0!=null&&t1!=null)M.vd(kd,t0,t1); else if(M&&M.voDuck)M.voDuck(h.start!=null?h.start:null,len(h,L),kd) }catch(e){} }
 function len(h,L){ return h&&h.end!=null&&h.start!=null?(h.end-h.start):(L.dur+(L.radio?.4:0)) }
 var SPLIT='  -  Bird: ';
 var G22=/\s*Pad's off to the (east|southeast|south|southwest|west|northwest|north|northeast), (\d+) meters\.\s*$/;
@@ -74,10 +74,11 @@ function cardEnd(m){ try{ if(m&&m.voh&&m.voh.stop&&m.t<m.dur-.05){ m.voh.stop(.0
 /* radio banner (radioSeq): sets the banner time to the clip; true = VO keyed (skip radioKey, radioLine has its own key clicks) */
 function banner(b){ if(!ON||!b)return false; var L=match(b.text); if(!L||!ready(L))return false; if(cur&&cur.vo&&cur.t<cur.dur-.3)return false; var h=fire(L); if(!h)return false; b.t=Math.max(b.t||0,len(h,L)+.2); return true }
 /* Marine bark bubble: returns the clip length (0 = caption only). Never over a playing card/radio VO. */
-var barkEnd=0;
-function bark(text,vc){ if(!ON||vc)return 0; var L=match(text); if(!L||!ready(L))return 0; var n=performance.now()/1000; if(n<barkEnd)return 0; if(cur&&cur.vo&&cur.t<cur.dur-.3)return 0; var bk=norm(L.text); if(BKT[bk]&&n<BKT[bk])return 0; var h=fire(L); if(!h)return 0; var d=len(h,L); barkEnd=n+d+BGAP; BKT[bk]=n+d+BREP; st.barks=(st.barks|0)+1; return d+.3 }
+var barkEnd=0, bkAudEnd=0;
+function bark(text,vc,ans,ids){ if(!ON||vc)return 0; var L=null; if(ids&&ids.length){ var c=ids.map(function(i){ return BY[i] }).filter(function(x){ return x&&ready(x) }); L=c.length?c[(Math.random()*c.length)|0]:null }   /* B4b: a signed event bark names its clip ids (NW table); else the caption is matched */ else L=match(text); if(!L||!ready(L))return 0; var n=performance.now()/1000;
+  try{ var MX=MSH_&&MSH_.MIX; if(MX&&MX.c&&MX.voUntil&&MX.voUntil>MX.c.currentTime+.02&&!(ans&&MX.voUntil<=bkAudEnd+.06))return 0 }catch(e){}   /* the only voice an ANSWER may follow is the call-out's own clip (its duck is the voUntil) */   /* B4b: never over any other voice still playing (a radio clip on playRadioVo / byId, a card): the bubble then runs as a caption */ if(n<barkEnd-(ans?BGAP-ANSGAP:0))return 0;   /* B4: a spoken answer may start ANSGAP after the call-out clip ends (not after the 1.5 s tail) */ if(cur&&cur.vo&&cur.t<cur.dur-.3)return 0; var bk=norm(L.text); if(BKT[bk]&&n<BKT[bk])return 0; var h=fire(L); if(!h)return 0; var d=len(h,L); try{ bkAudEnd=(h.voiceEnd!=null?h.voiceEnd:h.end)||0 }catch(e){} barkEnd=n+d+BGAP; BKT[bk]=n+d+BREP; st.barks=(st.barks|0)+1; return d+.3 }
 /* EP 19:39 bark caps (63 barks are voiced now): one at a time, 1.5 s quiet after each, the same caption at most once per 12 s (any voice) */
-var BKT={}, BGAP=1.5, BREP=12;
+var BKT={}, BGAP=1.5, BREP=25, ANSGAP=.25;   /* B4: same caption (any voice) 25 s = BARK.CFG.same (was 12) */
 /* id lines (briefing pages, ramp caption): returns clip length or 0 */
 function byId(id){ var L=BY[id]||BY[IDALIAS[id]]; if(!L||!ready(L))return 0; var h=fire(L); return h?len(h,L):0 }
 function dur(id){ var L=BY[id]||BY[IDALIAS[id]]; return L&&ready(L)?L.dur+(L.radio?.4:0):0 }

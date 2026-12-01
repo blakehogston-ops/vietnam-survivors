@@ -23,7 +23,7 @@ const KEYS=[
 const RAINK={mul:[160,160,146],ov:[105,108,100,.16],sat:.55};
 const PHASE={dawn:6,day:12,dusk:18.6,night:23};
 const PR={on:false,t:0,ctx:null,r:{}}; function PM(n){ if(!PR.on)return; PR.ctx.getImageData(0,0,1,1); const t=performance.now(); PR.r[n]=(PR.r[n]||0)+(t-PR.t); PR.t=t }
-const S={w:0,h:0,low:false,hour:12,rain:0,haze:1,t:0,g:null,gk:'',gamma:0,assist:false,rfx:false,
+const S={w:0,h:0,low:false,hour:12,darkCap:null,rain:0,haze:1,t:0,g:null,gk:'',gamma:0,assist:false,rfx:false,
   L:[],nL:0, F:[],D:[],R:[],P:[],
   lm:null,lmx:null,ls:2, vig:null,grain:[],gp:[],sheen:null,mist:null,spr:{},flareSpr:null,chute:null,perf:{last:0,avg:0,n:0}};
 /* atmo-1.2 (perf rc8): quality tiers. Q.ls light-map scale, Q.bloom additive light sprites, Q.lights max lights fed to the map, Q.grain film grain, Q.sat saturation/veil pass, Q.dust motes, Q.shadows max flare shadows */
@@ -57,6 +57,7 @@ function grade(){ const H=((S.hour%24)+24)%24; let a=KEYS[0],b=KEYS[1];
   const gm=clamp(S.gamma,-.2,.4);           /* slider -20% .. +40% */
   if(gm){ const k=1+gm; for(let i=0;i<3;i++)m[i]=clamp(m[i]*k,0,255); dark=clamp(dark*(1-gm*.55),0,.85); }
   if(S.assist&&dark>0){ dark*=.7; for(let i=0;i<3;i++)m[i]=clamp(m[i]*1.12,0,255); }   /* Night Assist: lift terrain only */
+  if(S.darkCap!=null&&dark>S.darkCap)dark=S.darkCap;   /* rc9.3 p2-b4c: setDarkCap(v) (game DAYARC 'dusk' fallback = 0: tint only, no darkness / light map). Default null = unchanged */
   return {mul:m.map(v=>v|0),ov:o,dark,amb:a.amb.map((v,i)=>lerp(v,b.amb[i],t)|0),
     haze:lerp(a.haze,b.haze,t)*S.haze*(1+.6*r),sat:lerp(lerp(a.sat,b.sat,t),RAINK.sat,r)}; }
 
@@ -108,6 +109,7 @@ function lightSpr(col){ if(S.spr[col])return S.spr[col]; const c=mk(64,64), x=c.
 
 function holeSpr(){ if(S._hole)return S._hole; const c=mk(64,64), x=c.getContext('2d'), g=x.createRadialGradient(32,32,0,32,32,32);
   g.addColorStop(0,'rgba(0,0,0,1)'); g.addColorStop(.3,'rgba(0,0,0,.92)'); g.addColorStop(.65,'rgba(0,0,0,.45)'); g.addColorStop(.9,'rgba(0,0,0,.08)'); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); return S._hole=c }
+function setDarkCap(v){ S.darkCap=(v==null||!isFinite(+v))?null:Math.max(0,+v); S.cur=grade(); if(S.g)buildGrade(); return api }
 function setTime(v){ S.hour=typeof v==='string'?(PHASE[v]??12):+v; S.cur=grade(); if(S.g)buildGrade(); return api }
 function setGamma(g){ g=clamp(+g,-.2,.4); if(g===S.gamma)return api; S.gamma=g; S.cur=grade(); if(S.g)buildGrade(); return api }
 function setNightAssist(on){ on=!!on; if(on===S.assist)return api; S.assist=on; S.cur=grade(); if(S.g)buildGrade(); return api }
@@ -134,13 +136,22 @@ function addDust(x,y,amount){ const n=Math.max(1,Math.round((amount||1))); for(l
 function setLow(b){ b=!!b; if(b===S.low)return; S.low=b; if(S.w)init(S.w,S.h) }
 function hookLowToggle(){ if(typeof document==='undefined')return; const els=document.querySelectorAll('.lowChk'); els.forEach(c=>c.addEventListener('change',()=>setLow(c.checked))); if(els[0])setLow(els[0].checked) }
 
+/*FLK-BEGIN*/
+/* rc9.3 P2-056 (a11y Low, B3_a11y_specs.md item 10 / L4), pure math (tools/p2_056_test.js). Old burn: .94+.06*sin(15.7t)*sin(8.8t) = components at 1.10 Hz and 3.90 Hz (above the 3 Hz flash limit), and the last 5 s dropped the
+   flare out at random on EVERY frame (a 60 Hz strobe). New (Lead's exact spec): ONE 2.0 Hz sine, amplitude .06 around .94 (.88-1.00), no random dropout; burn-out = linear envelope x (.85+.15 sin 2.0 Hz).
+   RFX (reduce flashing) stays constant (.94, smooth fade), unchanged. NIGHT_ONLY=true keeps the old curve by day (default false: the 3.9 Hz line is a flash-check fail at any hour). */
+const FLK={ hz:2.0, amp:.06, base:.94, tailBase:.85, tailAmp:.15, NIGHT_ONLY:false,
+  isNight(h){ return +h>=19.5 },                         /* the game's ATM.night() test (run-clock hour >= 19.5) */
+  steady(t){ return FLK.base+FLK.amp*Math.sin(6.283185307179586*FLK.hz*t) },
+  tail(t,rem){ const env=Math.max(0,rem/5); return env*(FLK.tailBase+FLK.tailAmp*Math.sin(6.283185307179586*FLK.hz*t)) } };
+/*FLK-END*/
 function update(dt){ dt=Math.min(.1,dt||0); S.t+=dt;
   for(const l of S.L) if(l.on&&l.t0>0){ l.ttl-=dt; if(l.ttl<=0)l.on=false }
   let live=0;
   for(const f of S.F) if(f.on){ f.t+=dt; if(f.t>f.life){f.on=false;continue} live++;
     f.cx+=f.vx*dt; f.cy+=(f.type==='mk24'?7:9)*dt;                        // chute drifts downwind and sinks slowly
     const th=f.amp*Math.sin(f.t*f.om+f.sw); f.x=f.cx+Math.sin(th)*30; f.y=f.cy+Math.cos(th)*30;   // pendulum under the canopy (30 px shroud)
-    f.th=th; const rem=f.life-f.t; const fade=S.rfx?Math.max(1.2,.5):1.2; f.k=f.t<fade?f.t/fade:rem<5?(S.rfx?Math.max(0,rem/5)*.94:(rnd()<rem/5*.9?(.25+.75*rem/5)*(.5+rnd()*.5):0)):(S.rfx?.94:(.94+.06*Math.sin(f.t*15.7)*Math.sin(f.t*8.8)));   // ignite (>=0.5s, RFX no pop); steady burn flicker stays under 3 Hz (15.7 rad/s ~ 2.5 Hz); RFX: no flicker
+    f.th=th; const rem=f.life-f.t; const fade=S.rfx?Math.max(1.2,.5):1.2, nt=!FLK.NIGHT_ONLY||FLK.isNight(S.hour); f.k=f.t<fade?f.t/fade:rem<5?(S.rfx?Math.max(0,rem/5)*.94:nt?FLK.tail(f.t,rem):(rnd()<rem/5*.9?(.25+.75*rem/5)*(.5+rnd()*.5):0)):(S.rfx?.94:nt?FLK.steady(f.t):(.94+.06*Math.sin(f.t*15.7)*Math.sin(f.t*8.8)));   // ignite (>=0.5s, RFX no pop); burn: FLK single 2.0 Hz sine (P2-056); RFX: no flicker
     if((f.t*6|0)!==f._tk){ f._tk=f.t*6|0; const n=f.tn%24; f.trail[n*2]=f.x; f.trail[n*2+1]=f.y; f.tn++ } }
   if(CAD.on){ if(live)CAD.next=CAD.gap[0]+rnd()*(CAD.gap[1]-CAD.gap[0]); else if((CAD.next-=dt)<=0){ addFlare(SPC.x+S.w/SPC.z*(.25+rnd()*.5),SPC.y+S.h/SPC.z*(.1+rnd()*.3),CAD.type); } }
   for(const u of S.U) if(u.on){ u.t+=dt; if(u.t>u.life){u.on=false;continue} u.x+=u.vx*dt; u.y+=u.vy*dt; u.vx*=1-dt*.4 }
@@ -243,7 +254,7 @@ function drawFlareShadows(ctx,camX,camY,zoom,units){ if(!units||!units.length)re
   if(n){ ctx.globalAlpha=clamp(a/n,.18,.42); ctx.fillStyle='#07090c'; ctx.fill() }
   ctx.restore() }
 function setQuality(t){ t=QT[t]?t:'high'; if(SHOWCASE)t='low'; if(t===QN)return api; QN=t; Q=QT[t]; if(S.w){ const w=S.w,h=S.h; init(w,h) } return api }
-const api={get gradeMul(){return S.mulCss},get gamma(){return S.gamma},get assist(){return S.assist},get rfx(){return S.rfx},addBlastGlow,setQuality,setStrikeMix,get strikeMix(){return SMIX},get quality(){return QN},QT,init,setTime,setGamma,setNightAssist,setRFX,setWeather,addLight,addFlare,setFlareCadence,addPuddle,clearPuddles,rippleAt,addDust,update,drawWorldOverlay,drawScreen,drawFlareShadows,setLow,hookLowToggle,flareShadow,FLARE,
+const api={get gradeMul(){return S.mulCss},get gamma(){return S.gamma},get assist(){return S.assist},get rfx(){return S.rfx},addBlastGlow,setQuality,setStrikeMix,get strikeMix(){return SMIX},get quality(){return QN},QT,init,setTime,setDarkCap,get darkCap(){return S.darkCap},get dark(){return S.cur?S.cur.dark:0},setGamma,setNightAssist,setRFX,setWeather,addLight,addFlare,setFlareCadence,addPuddle,clearPuddles,rippleAt,addDust,update,drawWorldOverlay,drawScreen,drawFlareShadows,setLow,hookLowToggle,flareShadow,FLARE,
   stats:()=>({lights:S.L.filter(l=>l.on).length,flares:S.F.filter(f=>f.on).length,rain:S.rain,low:S.low,hour:S.hour,ms:S.perf.last,avgMs:S.perf.avg}),
   _F:()=>S.F, setHQ:(b)=>{S.hq=!!b&&!SHOWCASE; return api},
   profile:(on)=>{PR.on=!!on; const r=PR.r; PR.r={}; return r},

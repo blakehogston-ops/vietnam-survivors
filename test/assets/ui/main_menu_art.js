@@ -164,7 +164,7 @@ function drawPhotoBg(ctx,w,h,t){ var img=PHOTO.img, iw=img.naturalWidth||img.wid
   ctx.restore() }
 /* period caption: typewritten on a strip of manila; anchor 'bl' bottom-left or 'tl' top-left */
 function drawCaption(ctx,text,x,y,fs,anchor){ fs=fs||14; ctx.save(); ctx.font='bold '+fs+'px '+MONO; var w=ctx.measureText(text).width+fs*1.6, h=fs*1.8, top=anchor==='tl'?y:y-h;
-  ctx.fillStyle='rgba(226,214,170,.9)'; ctx.fillRect(x,top,w,h); ctx.strokeStyle=OUT; ctx.lineWidth=1; ctx.strokeRect(x+.5,top+.5,w-1,h-1); ctx.fillStyle='#2a2418'; ctx.textBaseline='middle'; ctx.textAlign='left'; ctx.fillText(text,x+fs*.8,top+h/2+1); ctx.restore() }
+  ctx.fillStyle='#e2d6aa'; ctx.fillRect(x,top,w,h);   /* rc9.3 p2-b3 a11y P2-057: opaque manila strip (#2a2418 on #e2d6aa = 10.58:1) */ ctx.strokeStyle=OUT; ctx.lineWidth=1; ctx.strokeRect(x+.5,top+.5,w-1,h-1); ctx.fillStyle='#2a2418'; ctx.textBaseline='middle'; ctx.textAlign='left'; ctx.fillText(text,x+fs*.8,top+h/2+1); ctx.restore() }
 function drawBackground(ctx,w,h,t){ t=t||0; if(PHOTO&&okImg(PHOTO.img)){ drawPhotoBg(ctx,w,h,t); return } var L=layers(w,h), iw=L.iw, ih=L.ih, sx=w/iw, sy=h/ih, slack=L.pw-iw;
   ctx.save(); ctx.imageSmoothingEnabled=true; ctx.scale(sx,sy);
   var drift=Math.sin(t*.045)*.5+.5; // slow parallax pan
