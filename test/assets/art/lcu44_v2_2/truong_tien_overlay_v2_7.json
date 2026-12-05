@@ -1,0 +1,116 @@
+{
+ "asset": "truong_tien_overlay_v2_7",
+ "version": "v2.7",
+ "files": {
+  "1x": "truong_tien_overlay_v2_7_1x.png",
+  "2x": "truong_tien_overlay_v2_7_2x.png"
+ },
+ "size_1x": [
+  48,
+  344
+ ],
+ "size_2x": [
+  96,
+  688
+ ],
+ "anchor_1x": [
+  20,
+  0
+ ],
+ "anchor_2x": [
+  40,
+  0
+ ],
+ "anchor_meaning": "overlay (20,0) = deck centre line at the NORTH end of the north approach = the centre of the painted north quay road (world y -700, band row ~155). Overlay y increases south.",
+ "world_placement": {
+  "anchor_world": [
+   -1500,
+   -700
+  ],
+  "top_left_world": [
+   -1520,
+   -700
+  ],
+  "aabb": {
+   "x0": -1520,
+   "x1": -1472,
+   "y0": -700,
+   "y1": -356
+  },
+  "draw_layer": "LCU44J.bridge (world-fixed, after bands, before entities/wakes/FX)"
+ },
+ "uniform_scale": "sx = sy = 1 everywhere. The v2.1 non-uniform 192/360 span compression in LD v1.5.3 is NOT needed: this overlay is cut at the LD size.",
+ "y_map": [
+  {
+   "overlay_rows": [
+    0,
+    76
+   ],
+   "world_y": [
+    -700,
+    -624
+   ],
+   "what": "north approach road: quay-road centre (-700) to the north lip (-624); 76 px at sy=1; abutment at row 76"
+  },
+  {
+   "overlay_rows": [
+    76,
+    268
+   ],
+   "world_y": [
+    -624,
+    -432
+   ],
+   "what": "six arched truss spans, 32 px each (192 px lip to lip), five river piers"
+  },
+  {
+   "overlay_rows": [
+    268,
+    344
+   ],
+   "world_y": [
+    -432,
+    -356
+   ],
+   "what": "south abutment at row 268, south approach road to the south quay-road centre (-356)"
+  }
+ ],
+ "piers_and_abutments_overlay_rows": [
+  76,
+  108,
+  140,
+  172,
+  204,
+  236,
+  268
+ ],
+ "piers_and_abutments_world_y": [
+  -624,
+  -592,
+  -560,
+  -528,
+  -496,
+  -464,
+  -432
+ ],
+ "span_count": 6,
+ "span_length_px": 32,
+ "river_width_px": 192,
+ "joins_quay_roads": "outer 8 px of each approach colour-blend toward the band's own quay road (north laterite 132,124,106; south wet asphalt 98,98,94) with a 3 px alpha feather; LD quay roads: north y~-713..-694 (band rows 153-161), south ~-361..-336 (band rows 88-100); both ends land inside them.",
+ "shadow": "baked, semi-transparent, falls DOWN-RIGHT (arch ribs onto the water, offset 9,5.5 at the crown; deck slab 3.4,1.4; pier tails)",
+ "pier_wakes": "baked froth at the five pier cutwaters (upstream = left/west)",
+ "centre_line_note": "the centre pier lands at world y=-528 = the ramp centreline (cy at x<=-1240); no hitbox, C3 stays OFF",
+ "no_hitbox": true,
+ "no_labels": true,
+ "no_figures": true,
+ "no_vehicles": true,
+ "ld_json_changes_needed": [
+  "RMLAY.hue_lcu44.truong_tien_overlay.asset -> truong_tien_overlay_v2_4; src -> artist-assets/rc94/lcu44/v2_4/",
+  "size_1x [48,344], size_2x [96,688]",
+  "world.y (anchor) -650 -> -700; aabb y0 -650 -> -700, y1 -406 -> -356",
+  "delete scale.sy_spans 192/360 block (now 1.0 everywhere); overlay_rows y_map as above",
+  "screen_s_range / clearances unchanged in x (overlay x -1520..-1472)"
+ ],
+ "note": "Pixel-identical to truong_tien_overlay_v2_4 (AD passed in v2.4). Placement unchanged. Copied into v2.7 so the set is self-contained.",
+ "pixel_identical_to": "truong_tien_overlay_v2_4"
+}

@@ -1,0 +1,62 @@
+{
+ "version": "v2.7",
+ "asset": "hue_south_fill_tile_v2_7",
+ "files": {
+  "1x": "hue_south_fill_tile_v2_7_512x512.png",
+  "2x": "hue_south_fill_tile_v2_7_1024x1024.png"
+ },
+ "size_1x": [
+  512,
+  512
+ ],
+ "size_2x": [
+  1024,
+  1024
+ ],
+ "tileable": "both x and y. Period 512 world px. Pixel-identical to the v2.6 south fill tile (no art change).",
+ "world_origin": [
+  0,
+  0
+ ],
+ "world_origin_meaning": "tile pixel (0,0) sits at world (0,0). Sample at (floor_mod(world_x, 512), floor_mod(world_y, 512)). Python `%` is already floor-mod (works for negatives).",
+ "pixel_identical_to": "hue_south_fill_tile_v2_6",
+ "cover": {
+  "kind": "polygon following the primary south lip (cleaner than a rect, and it never enters the lane)",
+  "why_not_a_fixed_y_rect": "v2.6 used y > -217 (the far edge of the south band at the ramp). On a northward bend the band shifts up with the centreline, so its far edge sits north of -217 and a strip of bare ground shows between the band and the fill. Largest v2.6 gap: 150 px at x=840 (cy=-701, far edge y=-367). In the ramp mock that HAA reviewed, 110 px of gap at the right edge (x=-600, cy=-661, far edge y=-327).",
+  "south_lip": "cy(x) + 96, with cy from RMLAY.hue_lcu44.centreline LUT (primary). Hold cy=-528 for x<=-1240 (west of the ramp). Hold the first LUT sample (y=-640) for x>=1304.",
+  "y_from_of_x": "south_lip(x)  \u2014 the fill is on the bank, outside the lane polygon |y-cy(x)| < 96",
+  "y_to": 1792,
+  "x_from": -2816,
+  "x_to": 2816,
+  "visual_margin_px": 80,
+  "requested_rect_start": {
+   "y0": -685,
+   "how": "most-northern (min) south lip along the full primary lane, minus the 80 px visual margin: min(south_lip)=-605 at x=840, minus 80 = -685. This is the conservative AABB start (80 px into the water at that x).",
+   "aabb": {
+    "x0": -2816,
+    "x1": 2816,
+    "y0": -685,
+    "y1": 1792
+   },
+   "do_not_draw_the_aabb_as_a_rect": "a rect from y=-685 would cross the river and, at the ramp, reach north of the north lip. Use the lip-following polygon to draw; use the AABB only for culling."
+  },
+  "map_bounds_source": "MAPRV_add.hue_perfume.fallback tiles (ao_west_extension_note: c0=-11 is x=-2816) and 'wy -3 (~y -640)': 256 px tiles, col 0 left at x=0, row r centred at r*256+128. c0=-11..c1=10 => x -2816..2816; r0=-12..r1=6 => y -3072..1792.",
+  "lane_is_outside": true,
+  "fallback_huebends0": "straight row cy\u2248-640, south lip=-544. The same polygon (using the active centreline) covers that bank with no bend gap. Do not use a stale primary lip if ?huebends=0 is on."
+ },
+ "draw_order": [
+  "terrain / water. The lane (wet polygon |y-cy|<96) MAY be drawn after the fills as a safety clip; the cover is already outside the lane, so fill never shows in the river either way. Say so to the Lead: if the engine draws the lane after the fills, that is correct and safe.",
+  "north fill and south fill, world-fixed, clipped to their lip-following polygons",
+  "painted bands (hue_bank_north_v2_7, hue_bank_south_v2_7) \u2014 on top of the fills, so the 24 px far-edge fade still blends into the fill and the river-side margin still fades to the fill/mud",
+  "Citadel wall tiles + east corner, then flag tower (world-fixed)",
+  "truong_tien_overlay_v2_7",
+  "entities, wakes, spray, FX"
+ ],
+ "world_fixed": true,
+ "not_parallax": true,
+ "art_change": "none. JSON cover only.",
+ "no_hitbox": true,
+ "no_labels": true,
+ "no_figures": true,
+ "untargetable": true
+}

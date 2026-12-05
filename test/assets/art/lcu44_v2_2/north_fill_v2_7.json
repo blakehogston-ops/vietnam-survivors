@@ -1,0 +1,62 @@
+{
+ "version": "v2.7",
+ "asset": "hue_north_fill_tile_v2_7",
+ "files": {
+  "1x": "hue_north_fill_tile_v2_7_512x512.png",
+  "2x": "hue_north_fill_tile_v2_7_1024x1024.png"
+ },
+ "size_1x": [
+  512,
+  512
+ ],
+ "size_2x": [
+  1024,
+  1024
+ ],
+ "tileable": "both x and y. Period 512 world px. Pixel-identical to the v2.6 / v2.5 north fill tile (no art change).",
+ "world_origin": [
+  0,
+  0
+ ],
+ "world_origin_meaning": "tile pixel (0,0) sits at world (0,0). Sample at (floor_mod(world_x, 512), floor_mod(world_y, 512)). Python `%` is already floor-mod (works for negatives).",
+ "pixel_identical_to": "hue_north_fill_tile_v2_5 / v2_6",
+ "cover": {
+  "kind": "polygon following the primary north lip (mirror of the south fill)",
+  "checked": "On the primary LUT, cy never goes south of -528, so the north band only shifts north on the bends and the v2.6 cover (y < -831, running up to the top) already contained the far edge. The lip-following polygon is still applied, so a future or fallback centreline that sits further south cannot open a gap, and the whole bank including the margin sits on the fill.",
+  "north_lip": "cy(x) - 96, same cy() as the south fill.",
+  "y_from": -3072,
+  "y_to_of_x": "north_lip(x)  \u2014 the fill is on the bank, outside the lane polygon",
+  "x_from": -2816,
+  "x_to": 2816,
+  "visual_margin_px": 80,
+  "requested_rect_end": {
+   "y1": -544,
+   "how": "most-southern (max) north lip along the full primary lane, plus the 80 px visual margin: max(north_lip)=-624 (at the ramp / west hold), plus 80 = -544. Conservative AABB end (80 px into the water at that x).",
+   "aabb": {
+    "x0": -2816,
+    "x1": 2816,
+    "y0": -3072,
+    "y1": -544
+   },
+   "do_not_draw_the_aabb_as_a_rect": "a rect down to y=-544 would cross the river at a northward bend (north lip is then as far north as -797). Use the lip-following polygon to draw; use the AABB only for culling."
+  },
+  "map_bounds_source": "same MAPRV tile bounds as south_fill_v2_7.json: x -2816..2816, y -3072..1792.",
+  "lane_is_outside": true,
+  "fallback_huebends0": "straight row cy\u2248-640, north lip=-736. Same polygon against the active centreline."
+ },
+ "draw_order": [
+  "terrain / water. The lane (wet polygon |y-cy|<96) MAY be drawn after the fills as a safety clip; the cover is already outside the lane, so fill never shows in the river either way. Say so to the Lead: if the engine draws the lane after the fills, that is correct and safe.",
+  "north fill and south fill, world-fixed, clipped to their lip-following polygons",
+  "painted bands (hue_bank_north_v2_7, hue_bank_south_v2_7) \u2014 on top of the fills, so the 24 px far-edge fade still blends into the fill and the river-side margin still fades to the fill/mud",
+  "Citadel wall tiles + east corner, then flag tower (world-fixed)",
+  "truong_tien_overlay_v2_7",
+  "entities, wakes, spray, FX"
+ ],
+ "world_fixed": true,
+ "not_parallax": true,
+ "art_change": "none. JSON cover only.",
+ "no_hitbox": true,
+ "no_labels": true,
+ "no_figures": true,
+ "untargetable": true
+}
