@@ -10,6 +10,8 @@
  * Export: JUNGLE3 (tile: 48). */
 (function (root) {
   'use strict';
+  /* rc9.4 #44 I-1 round 3 (?lcujslice=0 = old): finer yield points in the chunk bake so an in-play slice (JG budget 1.5 ms) never overruns 2 ms; same pixels, same RNG order */
+  var FINE = !(typeof location !== 'undefined' && /[?&]lcujslice=0\b/.test(location.search));
   var T = 48, OUT = '#1a1c12';
   var J = { tile: T, version: 3, lite: 1, ready: false };
   var PAL = {
@@ -181,7 +183,7 @@
   // bilinear lattice cache of a smooth 2-output function over a world rect (step px); exact at lattice points, <~0.3 px error between
   function Lat(fn, x0, y0, w, h, step) { var nx = Math.ceil(w / step) + 2, ny = Math.ceil(h / step) + 2, A = new Float64Array(nx * ny), B = new Float64Array(nx * ny);
     this.ny = ny; this.x0 = x0; this.y0 = y0; this.x1 = x0 + (nx - 1) * step; this.y1 = y0 + (ny - 1) * step; this.s = step; this.nx = nx; this.A = A; this.B = B; this.fn = fn; }
-  Lat.prototype.fill = function* () { var nx = this.nx, i, j, q; for (j = 0; j < this.ny; j++) { for (i = 0; i < nx; i++) { q = this.fn(this.x0 + i * this.s, this.y0 + j * this.s); this.A[j * nx + i] = q[0]; this.B[j * nx + i] = q[1]; } if ((j & 7) === 7) yield 0; } };
+  Lat.prototype.fill = function* () { var nx = this.nx, i, j, q; for (j = 0; j < this.ny; j++) { for (i = 0; i < nx; i++) { q = this.fn(this.x0 + i * this.s, this.y0 + j * this.s); this.A[j * nx + i] = q[0]; this.B[j * nx + i] = q[1]; } if (FINE || (j & 7) === 7) yield 0; } };
   Lat.prototype.get = function (x, y, out) { if (x < this.x0 || y < this.y0 || x >= this.x1 || y >= this.y1) { var q = this.fn(x, y); out[0] = q[0]; out[1] = q[1]; return out; }
     var u = (x - this.x0) / this.s, v = (y - this.y0) / this.s, i = u | 0, j = v | 0, fu = u - i, fv = v - j, k = j * this.nx + i, n = this.nx, A = this.A, B = this.B;
     out[0] = (A[k] * (1 - fu) + A[k + 1] * fu) * (1 - fv) + (A[k + n] * (1 - fu) + A[k + n + 1] * fu) * fv;
@@ -316,7 +318,7 @@
     if (hasP) { PL = new Lat(pw, x0 + GX0 - 2, y0 + GY0 - 2, GW2 + 4, GH2 + 4, 2); yield* PL.fill(); DG = new Int8Array(GW2 * GH2); for (gj = 0; gj < GH2; gj++) { for (gi = 0; gi < GW2; gi++) DG[gj * GW2 + gi] = dikeRaw(x0 + gi + GX0, y0 + gj + GY0); if ((gj & 3) === 3) yield 0; } }
     var dike = function (wx, wy) { var i = wx - x0 - GX0, j = wy - y0 - GY0; if (i >= 0 && j >= 0 && i < GW2 && j < GH2 && i === (i | 0) && j === (j | 0)) return DG ? DG[j * GW2 + i] : -1; return dikeRaw(wx, wy); };
     var any = false;
-    for (var y = 0; y < h; y++) { yield 0; for (var x = 0; x < w; x++) { var wx = x0 + x, wy = y0 + y, d = dike(wx, wy);
+    for (var y = 0; y < h; y++) { yield 0; for (var x = 0; x < w; x++) { if (FINE && (x & 63) === 63) yield 0; var wx = x0 + x, wy = y0 + y, d = dike(wx, wy);
       if (d === 1) { var up = dike(wx, wy - 1) !== 1, dn = dike(wx, wy + 1) !== 1, lf = dike(wx - 1, wy) !== 1, rt = dike(wx + 1, wy) !== 1, n = hsh(wx, wy, 5), gp = fbm(wx / 7, wy / 7, sd + 6);
         base.set(x, y, dn || rt ? EARTH[0] : up || lf ? EARTH[3] : gp > 0.58 ? (n < 0.5 ? GR[4] : GR[5]) : gp > 0.5 ? GR[6] : n < 0.12 ? EARTH[4] : EARTH[1 + (n * 2 | 0)]); any = true; continue; }
       if (d === 0) { any = true; var q = pwf(wx, wy), bt = Math.floor(q[0] / T / de), bu = Math.floor(q[1] / T / de), pv = hsh(bt, bu, sd), pv2 = hsh(bt, bu, sd + 9);

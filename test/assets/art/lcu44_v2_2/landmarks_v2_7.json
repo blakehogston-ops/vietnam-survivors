@@ -1,0 +1,197 @@
+{
+ "version": "v2.7",
+ "world_orientation": "LD layout v1.5.3: the river runs along world X (travel WEST = -x, flow east); N bank = smaller y. The bridge crosses the river along world Y at x=-1500. Sprites are upright (north = up).",
+ "light": "upper-left; every sprite carries a baked DOWN-RIGHT shadow (identical pixels to the v2.4 sprites; only world y changed).",
+ "draw_order": "north and south fills (lip-following polygons, under the bands, outside the lane), then the painted bands, then these wall and tower sprites (world-fixed, BEFORE LCU44J.bridge). Never in the parallax strip. Placements unchanged from v2.5 (wall line y=-830).",
+ "wall_line_y": -830,
+ "wall_line_y_why": "Shifted 60 px south of the v2.4 line (y -890) so the wall and the NLF banner read at the ramp view (view top y -888). Checked against the band: at y -830 the moat's south revetment ends at y -793 (band row 62) and the riverfront road begins at y -702 (band row 153), leaving a 91 px strip of the band's own trees and roofs between them. The wall and moat never touch the road or the lane. -830 is therefore used as asked; the nearest y that would start to close that strip is much further south (a 16 px tree strip would still hold down to wall line y -755).",
+ "tree_strip_px": 91,
+ "tree_strip_world_y": [
+  -793,
+  -702
+ ],
+ "tree_strip_band_rows": [
+  62,
+  153
+ ],
+ "sprites_note": "PNG pixels are identical to the v2.4/v2.5/v2.6 sprites (copied). World placement is the v2.5 placement (wall line y=-830).",
+ "sprites": {
+  "flag_tower_v2_7": {
+   "files": {
+    "1x": "flag_tower_v2_7_1x.png",
+    "2x": "flag_tower_v2_7_2x.png"
+   },
+   "size_1x": [
+    152,
+    80
+   ],
+   "size_2x": [
+    304,
+    160
+   ],
+   "anchor_1x": [
+    76,
+    38
+   ],
+   "anchor_2x": [
+    152,
+    76
+   ],
+   "anchor_meaning": "centre of the tier-1 footprint (tower centre line x). Mast base is at (76,36); banner box 1x x 73..95, y 10..24; tier-1 spans x 10..142, y 6..70.",
+   "suggested_world_anchor": [
+    -1680,
+    -822
+   ],
+   "suggested_world_top_left_1x": [
+    -1756,
+    -860
+   ],
+   "world_footprint_aabb_1x": {
+    "x": [
+     -1746,
+     -1614
+    ],
+    "y": [
+     -854,
+     -790
+    ],
+    "with_shadow_x_to": -1604,
+    "with_shadow_y_to": -780
+   },
+   "banner_world_y": [
+    -850,
+    -836
+   ],
+   "banner": "muted NLF banner: red (146,62,52) over blue (56,74,112), gold star (196,168,80), 20x9 px, lying toward +x; no cross form",
+   "lean": "mast leans up the screen (north), 26 px; verticals never lean toward the river",
+   "ramp_view": "at cam y -528 the view is y -888..-168. Canvas top y -860 and the banner y -850..-836 are 28-52 px below the view top, fully on screen.",
+   "alpha": true,
+   "shadow": "down-right, baked",
+   "pixel_identical_to": "flag_tower_v2_5"
+  },
+  "citadel_wall_tile_v2_7": {
+   "files": {
+    "1x": "citadel_wall_tile_v2_7_1x.png",
+    "2x": "citadel_wall_tile_v2_7_2x.png"
+   },
+   "size_1x": [
+    126,
+    60
+   ],
+   "size_2x": [
+    252,
+    120
+   ],
+   "anchor_1x": [
+    0,
+    20
+   ],
+   "anchor_2x": [
+    0,
+    40
+   ],
+   "anchor_meaning": "left edge, on the wall-walk centre line (the wall line, now world y -830). Inner earth slope starts at y'=4, parapet/crenels y'=28..32, outer face y'=32..42, moat y'=44..55, revetments 42..44 and 55..57.",
+   "tileable": "horizontally; period 126 px (21 crenel pitches of 6). Same as v2.4.",
+   "suggested_world_tiles_top_left_1x": [
+    [
+     -1972,
+     -850
+    ],
+    [
+     -1846,
+     -850
+    ],
+    [
+     -1720,
+     -850
+    ]
+   ],
+   "suggested_world_anchor_each_tile": [
+    [
+     -1972,
+     -830
+    ],
+    [
+     -1846,
+     -830
+    ],
+    [
+     -1720,
+     -830
+    ]
+   ],
+   "covers_world_x": [
+    -1972,
+    -1594
+   ],
+   "world_y_extent_1x": [
+    -850,
+    -790
+   ],
+   "moat_world_y": [
+    -806,
+    -795
+   ],
+   "revetment_south_end_world_y": -793,
+   "alpha": true,
+   "shadow": "down-right: wall onto the moat, merlons onto the wall-walk",
+   "pixel_identical_to": "citadel_wall_tile_v2_5"
+  },
+  "citadel_wall_corner_v2_7": {
+   "files": {
+    "1x": "citadel_wall_corner_v2_7_1x.png",
+    "2x": "citadel_wall_corner_v2_7_2x.png"
+   },
+   "size_1x": [
+    72,
+    166
+   ],
+   "size_2x": [
+    144,
+    332
+   ],
+   "anchor_1x": [
+    0,
+    122
+   ],
+   "anchor_2x": [
+    0,
+    244
+   ],
+   "anchor_meaning": "left edge (a tile boundary) on the wall-walk centre line. 12 px straight stub, then the east corner bastion; the wall turns NORTH and the moat turns north on its east side (x'=52..64). Moat east edge x'=64 = world x -1530. The north leg fades into haze over its top ~30 px (and runs into the fill tile).",
+   "suggested_world_top_left_1x": [
+    -1594,
+    -952
+   ],
+   "suggested_world_anchor": [
+    -1594,
+    -830
+   ],
+   "covers_world_x": [
+    -1594,
+    -1522
+   ],
+   "moat_east_edge_world_x": -1530,
+   "world_y_extent_1x": [
+    -952,
+    -786
+   ],
+   "ramp_view_note": "the north leg top (y -952) is 64 px above the ramp view top (y -888); the visible stub of the leg, the bastion, the wall-walk and the moat all read.",
+   "alpha": true,
+   "shadow": "down-right (leg onto the moat east of it, bastion onto the moat below)",
+   "pixel_identical_to": "citadel_wall_corner_v2_5"
+  }
+ },
+ "assembled_run": {
+  "x_from_to_world": [
+   -1972,
+   -1530
+  ],
+  "wall_line_y": -830,
+  "note": "3 tiles from x=-1972 (2 px west of -1970) + the corner piece from x=-1594; opaque art ends at -1530 (moat edge), shadow reaches ~-1522. Clear of the bridge overlay (west edge -1520)."
+ },
+ "no_labels": true,
+ "no_figures": true,
+ "no_vehicles": true,
+ "no_hull_numbers": true
+}

@@ -1,0 +1,80 @@
+{
+ "version": "v2.2",
+ "canvas_1x": [
+  136,
+  34
+ ],
+ "canvas_2x": [
+  272,
+  68
+ ],
+ "hull_1x": [
+  116,
+  30
+ ],
+ "hull_origin_in_canvas_1x": [
+  0,
+  2
+ ],
+ "anchor_1x": {
+  "x": 58.0,
+  "y": 17.0,
+  "note": "hull centre = canvas (58,17); draw at (-58,-17) after translate/rotate (bow = +x). v1 was (58,15) on a 132x30 canvas."
+ },
+ "anchor_2x": {
+  "x": 116.0,
+  "y": 34.0
+ },
+ "ramp_down_reach_1x": 134,
+ "light": "upper-left",
+ "shadow": "soft waterline shadow is BAKED in v2: the Lead should skip the CVB.draw rect shadow for these sprites",
+ "smoke_point": {
+  "lcu44_heavy_rampup_v2_2": {
+   "1x": [
+    72.0,
+    20.5
+   ],
+   "2x": [
+    144.0,
+    41.0
+   ]
+  },
+  "lcu44_heavy_rampdown_v2_2": {
+   "1x": [
+    72.0,
+    20.5
+   ],
+   "2x": [
+    144.0,
+    41.0
+   ]
+  }
+ },
+ "armament": "2x M2 .50 in pilothouse wing tubs + 1x shielded M2 .50 on the port (top) side deck, forward of the aft deckhouse (NARA 127-R-5260, 14 Feb 1968). Twin 20 mm mounts and tubs removed per MHR v2.1 FIX.",
+ "wake": {
+  "frames": 6,
+  "frame_1x": [
+   64,
+   56
+  ],
+  "frame_2x": [
+   128,
+   112
+  ],
+  "fps_suggested": 10,
+  "anchor_1x": "frame right-edge centre (64,28) on the stern centre = canvas (0,17)"
+ },
+ "bowspray": {
+  "frames": 6,
+  "frame_1x": [
+   24,
+   44
+  ],
+  "frame_2x": [
+   48,
+   88
+  ],
+  "fps_suggested": 10,
+  "anchor_1x": "frame left-edge centre (0,22) on the bow face centre = canvas (116,17); hide when the ramp is down / beached"
+ }
+}
